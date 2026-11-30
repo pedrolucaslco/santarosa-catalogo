@@ -47,10 +47,15 @@ type StatusType = 'closed' | 'maintenance' | 'running';
 
 export default function Home() {
 
+	// Datas e ativação vêm do admin (API de status); as constantes abaixo são só o plano B.
+	const [endDateApi, setEndDateApi] = useState<string | null>(null);
+	const [statusInfo, setStatusInfo] = useState<{ title: string; message: string } | null>(null);
+
 	// Campaign details --------------------------------------------------------
 	// const campaign_title = "Santa Rosa";
   const campaign_title = "Liquida Natal 2026";
-	const campaign_end_date = "30/12/2026";
+	const campaign_end_date_default = "30/12/2026";
+	const campaign_end_date = endDateApi ?? campaign_end_date_default;
   const whatsapp = "558488094714";
 
 	// Enviropment variables ---------------------------------------------------
@@ -111,6 +116,31 @@ export default function Home() {
 
 		setPageStatus(PAGE_STATUS);
 
+		// Situação da campanha no admin. Devolve true se está no ar; sem resposta, vale a data do código.
+		const loadStatus = async (): Promise<boolean> => {
+			try {
+				const res = await fetch('/api/collections/liquida/status');
+
+				if (!res.ok) return PAGE_STATUS === 'running';
+
+				const s = await res.json();
+
+				if (s.endsOn) setEndDateApi(s.endsOn.split('-').reverse().join('/'));
+				if (s.status !== 'running') {
+					setPageStatus('closed');
+					setStatusInfo({ title: s.title, message: s.message });
+
+					return false;
+				}
+
+				setPageStatus('running');
+
+				return true;
+			} catch {
+				return PAGE_STATUS === 'running';
+			}
+		};
+
 		const fetchProducts = async () => {
 			try {
 				// Fonte principal: Supabase. Se estiver vazio/indisponível, cai nas pastas de arquivos (legado).
@@ -145,7 +175,10 @@ export default function Home() {
 			}
 		};
 
-		fetchProducts();
+		loadStatus().then((open) => {
+			if (open) fetchProducts();
+			else setLoading(false);
+		});
 
 		const fetchGallery = async () => {
 			try {
@@ -257,8 +290,8 @@ export default function Home() {
 		<main className="min-h-screen w-full bg-[#f8f3f1] text-stone-950">
 			{pageStatus != 'running' ?
 				<div className="flex min-h-screen w-full flex-col items-center justify-center px-6 text-center">
-					<h1 className="text-2xl font-bold text-red-950">{CLOSED_STATUSES[pageStatus].title}</h1>
-					<p className="mt-2 text-base font-medium text-stone-600">{CLOSED_STATUSES[pageStatus].message}</p>
+					<h1 className="text-2xl font-bold text-red-950">{(statusInfo ?? CLOSED_STATUSES[pageStatus]).title}</h1>
+					<p className="mt-2 text-base font-medium text-stone-600">{(statusInfo ?? CLOSED_STATUSES[pageStatus]).message}</p>
 				</div>
 				:
 				<div className="min-h-screen w-full pb-24">

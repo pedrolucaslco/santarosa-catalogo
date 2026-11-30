@@ -7,6 +7,8 @@ interface CollectionRow {
 	name: string;
 	active: boolean;
 	position: number;
+	starts_on?: string | null;
+	ends_on?: string | null;
 }
 
 interface CategoryRow {
@@ -87,7 +89,7 @@ export async function listCatalog(): Promise<{
 	}
 
 	return {
-		collections: collections.map((c) => ({ id: c.id, slug: c.slug, name: c.name, active: c.active, position: c.position })),
+		collections: collections.map((c) => ({ id: c.id, slug: c.slug, name: c.name, active: c.active, position: c.position, startsOn: c.starts_on ?? null, endsOn: c.ends_on ?? null })),
 		categories: categories.map((c) => ({
 			id: c.id,
 			collectionId: c.collection_id,
@@ -364,6 +366,16 @@ export async function createCollection(raw: Record<string, unknown>): Promise<vo
 	await insert('catalog_collections', { name, slug, position: Math.max(-1, ...all.map((c) => c.position)) + 1 });
 }
 
+/** "AAAA-MM-DD" válido, ou null (vazio = sem limite). */
+function isoDate(value: unknown, label: string): string | null {
+	if (value === null || value === '') return null;
+	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+		throw new ValidationError(`${label} inválida.`);
+	}
+
+	return value;
+}
+
 export async function updateCollection(id: string, raw: Record<string, unknown>): Promise<void> {
 	const changes: Record<string, unknown> = {};
 
@@ -372,7 +384,17 @@ export async function updateCollection(id: string, raw: Record<string, unknown>)
 		if (typeof raw.active !== 'boolean') throw new ValidationError('Valor inválido.');
 		changes.active = raw.active;
 	}
+	if (raw.startsOn !== undefined) changes.starts_on = isoDate(raw.startsOn, 'Data inicial');
+	if (raw.endsOn !== undefined) changes.ends_on = isoDate(raw.endsOn, 'Data final');
 	if (Object.keys(changes).length === 0) throw new ValidationError('Nada para alterar.');
+
+	if ('starts_on' in changes || 'ends_on' in changes) {
+		const [current] = await select<{ starts_on: string | null; ends_on: string | null }>(`catalog_collections?id=${eq(id)}&select=starts_on,ends_on`);
+		const start = 'starts_on' in changes ? (changes.starts_on as string | null) : current?.starts_on;
+		const end = 'ends_on' in changes ? (changes.ends_on as string | null) : current?.ends_on;
+
+		if (start && end && start > end) throw new ValidationError('A data final precisa ser igual ou depois da inicial.');
+	}
 
 	await patch('catalog_collections', `id=${eq(id)}`, changes);
 }

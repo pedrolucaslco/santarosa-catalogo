@@ -34,6 +34,9 @@ export interface AdminCollection {
 	name: string;
 	active: boolean;
 	position: number;
+	/** Período de exibição, "AAAA-MM-DD" (vazio = sem limite). */
+	startsOn: string | null;
+	endsOn: string | null;
 }
 
 export interface AdminCategory {

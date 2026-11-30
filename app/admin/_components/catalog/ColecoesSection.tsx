@@ -34,6 +34,20 @@ function InlineText({ value, onCommit, label }: { value: string; onCommit: (v: s
 	);
 }
 
+const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const brDate = (iso: string) => iso.split('-').reverse().join('/');
+
+/** Situação resumida, no mesmo critério da API pública. */
+function campaignState(c: { active: boolean; startsOn: string | null; endsOn: string | null }) {
+	const today = todayISO();
+
+	if (!c.active) return { label: 'Desativada', cls: 'bg-stone-200 text-stone-600' };
+	if (c.endsOn && today > c.endsOn) return { label: 'Encerrada', cls: 'bg-red-100 text-red-800' };
+	if (c.startsOn && today < c.startsOn) return { label: `Começa em ${brDate(c.startsOn)}`, cls: 'bg-amber-100 text-amber-800' };
+
+	return { label: c.endsOn ? `No ar até ${brDate(c.endsOn)}` : 'No ar', cls: 'bg-emerald-100 text-emerald-800' };
+}
+
 const slugify = (s: string) =>
 	s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -95,10 +109,25 @@ export function ColecoesSection({ api }: { api: CatalogApi }) {
 											slug <code>{c.slug}</code> · {countFor(c.id)} produtos · API <code>/api/collections/{c.slug}/products</code>
 										</p>
 									</div>
+									<span className={`rounded-full px-2.5 py-1 text-xs font-medium ${campaignState(c).cls}`}>{campaignState(c).label}</span>
 									<label className="flex cursor-pointer items-center gap-2 text-sm">
 										<input type="checkbox" checked={c.active} className="h-4 w-4 accent-[#875F53]" onChange={(e) => void api.call('PATCH', '/api/admin/catalog', { type: 'collection', id: c.id, active: e.target.checked }, e.target.checked ? 'Coleção ativada.' : 'Coleção desativada.')} />
 										Ativa
 									</label>
+									<div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 px-2 text-sm text-stone-600">
+										{(['startsOn', 'endsOn'] as const).map((key) => (
+											<label key={key} className="flex items-center gap-2">
+												{key === 'startsOn' ? 'Liberada de' : 'até'}
+												<input
+													type="date"
+													className={`${fieldBase} w-auto py-1.5`}
+													value={c[key] ?? ''}
+													onChange={(e) => void api.call('PATCH', '/api/admin/catalog', { type: 'collection', id: c.id, [key]: e.target.value || null }, 'Datas salvas.')}
+												/>
+											</label>
+										))}
+										<span className="text-xs text-stone-500">Fora desse período (ou desativada) a página mostra “Campanha encerrada”. Vazio = sem limite.</span>
+									</div>
 									<button type="button" aria-label="Excluir coleção" className={iconBtn} onClick={() => {
 										if (window.confirm(`Excluir a coleção "${c.name}"? Os produtos continuam existindo, só saem dela.`)) void api.call('DELETE', '/api/admin/catalog', { type: 'collection', id: c.id }, 'Coleção excluída.');
 									}}>
