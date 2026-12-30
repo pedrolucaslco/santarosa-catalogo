@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createProduct, deleteProduct, duplicateProduct, parseProductInput, updateProduct, ValidationError } from '@/lib/catalog/admin';
+import { bulkLink, createProduct, deleteProduct, duplicateProduct, parseProductInput, updateProduct, ValidationError } from '@/lib/catalog/admin';
 import { handleCatalog } from '../_lib/catalog';
 
 export const runtime = 'nodejs';
@@ -20,6 +20,8 @@ export async function PATCH(req: NextRequest) {
 	const data = await body(req);
 
 	return handleCatalog(req, async () => {
+		if (data.bulk && typeof data.bulk === 'object') return bulkLink(data.bulk as Record<string, unknown>);
+
 		if (typeof data.id !== 'string') throw new ValidationError('Produto inválido.');
 
 		await updateProduct(data.id, parseProductInput(data.product));

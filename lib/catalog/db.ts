@@ -59,6 +59,15 @@ export async function insert<T>(table: string, rows: object | object[]): Promise
 	return (await response.json()) as T[];
 }
 
+/** Insere ou atualiza pelas colunas de conflito; só as colunas enviadas são sobrescritas. */
+export async function upsert(table: string, onConflict: string, rows: object[]): Promise<void> {
+	await rest(`${table}?on_conflict=${onConflict}`, {
+		method: 'POST',
+		headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+		body: JSON.stringify(rows),
+	});
+}
+
 export async function patch(table: string, filter: string, changes: object): Promise<void> {
 	await rest(`${table}?${filter}`, {
 		method: 'PATCH',

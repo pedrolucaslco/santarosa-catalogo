@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { toBanner, type BannerRow } from './banner';
-import { copyImage, deleteImages, eq, imageUrl, inList, insert, patch, remove, select } from './db';
+import { copyImage, deleteImages, eq, imageUrl, inList, insert, patch, remove, select, upsert } from './db';
 import type { AdminCategory, AdminCollection, AdminLink, AdminProduct, ProductKind } from './types';
 
 interface CollectionRow extends BannerRow {
@@ -392,6 +392,50 @@ export async function deleteProduct(id: string): Promise<void> {
 
 	await remove('catalog_products', `id=${eq(id)}`);
 	await deleteImages(allImages(current));
+}
+
+// ------------------------------------------------------------------ em lote
+
+/**
+ * set: coloca na coleção/categoria (quem já está nela só muda de categoria, mantendo preço e visibilidade).
+ * move: igual a set e tira das demais coleções. remove: tira da coleção.
+ */
+export async function bulkLink(raw: Record<string, unknown>): Promise<void> {
+	const ids = Array.isArray(raw.ids) ? raw.ids : [];
+	const collectionId = typeof raw.collectionId === 'string' ? raw.collectionId : '';
+	const categoryId = typeof raw.categoryId === 'string' && raw.categoryId ? raw.categoryId : null;
+	const mode = raw.mode;
+
+	if (!ids.length || ids.length > 2000 || !ids.every((id): id is string => typeof id === 'string' && UUID.test(id))) {
+		throw new ValidationError('Seleção de produtos inválida.');
+	}
+	if (mode !== 'set' && mode !== 'move' && mode !== 'remove') throw new ValidationError('Ação inválida.');
+	if (!UUID.test(collectionId)) throw new ValidationError('Coleção inválida.');
+	if (categoryId && !UUID.test(categoryId)) throw new ValidationError('Categoria inválida.');
+	if (mode !== 'remove') await assertCategories([{ collectionId, categoryId, price: null, priceFrom: null, active: true }]);
+
+	// Em blocos, para a URL do filtro não estourar.
+	const chunks: string[][] = [];
+
+	for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100) as string[]);
+
+	for (const chunk of chunks) {
+		if (mode === 'remove') {
+			await remove('catalog_collection_products', `collection_id=${eq(collectionId)}&product_id=${inList(chunk)}`);
+			continue;
+		}
+
+		// Upsert antes de remover: se algo falhar no meio, o produto não fica sem coleção.
+		await upsert(
+			'catalog_collection_products',
+			'collection_id,product_id',
+			chunk.map((productId) => ({ collection_id: collectionId, product_id: productId, category_id: categoryId }))
+		);
+
+		if (mode === 'move') {
+			await remove('catalog_collection_products', `collection_id=neq.${collectionId}&product_id=${inList(chunk)}`);
+		}
+	}
 }
 
 // ------------------------------------------------------- coleções e categorias
