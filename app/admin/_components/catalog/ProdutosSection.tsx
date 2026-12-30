@@ -162,13 +162,21 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 										<span className="text-sm font-semibold text-[#875F53]">{p.price === null ? 'soma dos itens' : money(p.price)}</span>
 										{p.priceFrom !== null && <span className="text-xs text-stone-500 line-through">{money(p.priceFrom)}</span>}
 									</div>
-									<div className="flex flex-wrap gap-1">
-										{p.links.length === 0 && <span className="text-[11px] text-stone-400">Sem coleção</span>}
-										{p.links.map((l) => (
-											<span key={l.collectionId} className={`rounded-full border px-1.5 py-0.5 text-[10px] ${l.active ? 'border-red-950/15 text-stone-600' : 'border-red-950/10 text-stone-400 line-through'}`}>
-												{collectionName(l.collectionId)}
-											</span>
-										))}
+									<div className="mt-1 border-t border-red-950/10 pt-2">
+										<p className="text-[10px] font-medium uppercase tracking-wider text-stone-500">Está em</p>
+										{p.links.length === 0 ? (
+											<p className="text-xs text-stone-400">Nenhuma coleção</p>
+										) : (
+											<ul className="mt-1 flex flex-col gap-1">
+												{p.links.map((l) => (
+													<li key={l.collectionId} className={`rounded-md px-2 py-1 text-xs leading-snug ${l.active ? 'bg-[#875F53]/10 text-red-950' : 'bg-stone-100 text-stone-400'}`}>
+														<span className="font-semibold">{collectionName(l.collectionId)}</span>
+														{categoryName(l.categoryId) ? ` · ${categoryName(l.categoryId)}` : ''}
+														{l.active ? '' : ' (oculto aqui)'}
+													</li>
+												))}
+											</ul>
+										)}
 									</div>
 								</div>
 							</article>
