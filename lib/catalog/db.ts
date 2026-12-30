@@ -104,6 +104,20 @@ export async function uploadImage(path: string, body: ArrayBuffer | Blob, conten
 	if (!response.ok) throw new Error(`Storage ${response.status}: ${await response.text()}`);
 }
 
+/** Copia uma imagem dentro do bucket. */
+export async function copyImage(from: string, to: string): Promise<void> {
+	const { url, key } = need();
+
+	const response = await fetch(`${url}/storage/v1/object/copy`, {
+		method: 'POST',
+		cache: 'no-store',
+		headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ bucketId: IMAGE_BUCKET, sourceKey: from, destinationKey: to }),
+	});
+
+	if (!response.ok) throw new Error(`Storage ${response.status}: ${await response.text()}`);
+}
+
 /** Remove imagens do bucket (melhor esforço: não lança se falhar). */
 export async function deleteImages(paths: (string | null | undefined)[]): Promise<void> {
 	const list = paths.filter((p): p is string => Boolean(p));

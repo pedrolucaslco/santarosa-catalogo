@@ -1,4 +1,5 @@
-import { deleteImages, eq, imageUrl, inList, insert, patch, remove, select } from './db';
+import { randomUUID } from 'node:crypto';
+import { copyImage, deleteImages, eq, imageUrl, inList, insert, patch, remove, select } from './db';
 import type { AdminCategory, AdminCollection, AdminLink, AdminProduct, ProductKind } from './types';
 
 interface CollectionRow {
@@ -303,6 +304,56 @@ export async function createProduct(input: ProductInput): Promise<string> {
 	await writeRelations(row.id, input);
 
 	return row.id;
+}
+
+/**
+ * Cria uma cópia oculta, com as mesmas coleções, preços e itens de kit.
+ * As fotos são copiadas: excluir um dos dois produtos apaga os arquivos dele.
+ */
+export async function duplicateProduct(id: string): Promise<void> {
+	if (!UUID.test(id)) throw new ValidationError('Produto inválido.');
+
+	const [[current], links, kitItems] = await Promise.all([
+		select<ProductRow>(`catalog_products?id=${eq(id)}&select=*`),
+		select<LinkRow>(`catalog_collection_products?product_id=${eq(id)}&select=*`),
+		select<KitItemRow>(`catalog_kit_items?kit_id=${eq(id)}&select=*&order=position.asc`),
+	]);
+
+	if (!current) throw new ValidationError('Produto não encontrado.');
+
+	const suffix = ' (cópia)';
+	const images: string[] = [];
+
+	try {
+		for (const path of allImages(current)) {
+			const extension = path.includes('.') ? path.slice(path.lastIndexOf('.')) : '';
+			const copy = `${randomUUID()}${extension}`;
+
+			await copyImage(path, copy);
+			images.push(copy);
+		}
+
+		await createProduct({
+			kind: current.kind,
+			name: current.name.slice(0, 140 - suffix.length) + suffix,
+			notes: current.notes ?? '',
+			price: num(current.price),
+			priceFrom: num(current.price_from),
+			active: false,
+			images,
+			links: links.map((l) => ({
+				collectionId: l.collection_id,
+				categoryId: l.category_id,
+				price: num(l.price),
+				priceFrom: num(l.price_from),
+				active: l.active,
+			})),
+			items: kitItems.map((k) => k.product_id),
+		});
+	} catch (error) {
+		await deleteImages(images);
+		throw error;
+	}
 }
 
 export async function updateProduct(id: string, input: ProductInput): Promise<void> {

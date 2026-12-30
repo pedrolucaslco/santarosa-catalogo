@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { createProduct, deleteProduct, parseProductInput, updateProduct, ValidationError } from '@/lib/catalog/admin';
+import { createProduct, deleteProduct, duplicateProduct, parseProductInput, updateProduct, ValidationError } from '@/lib/catalog/admin';
 import { handleCatalog } from '../_lib/catalog';
 
 export const runtime = 'nodejs';
@@ -11,7 +11,8 @@ export async function POST(req: NextRequest) {
 	const data = await body(req);
 
 	return handleCatalog(req, async () => {
-		await createProduct(parseProductInput(data.product));
+		if (typeof data.duplicateOf === 'string') await duplicateProduct(data.duplicateOf);
+		else await createProduct(parseProductInput(data.product));
 	});
 }
 

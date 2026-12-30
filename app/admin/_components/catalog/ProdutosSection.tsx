@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, Images, LayoutGrid, List, Loader2, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, Eye, EyeOff, Images, LayoutGrid, List, Loader2, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminProduct, ProductKind } from '@/lib/catalog/types';
 import { StatusMessage, Spinner } from './Message';
 import { ProductEditor } from './ProductEditor';
@@ -27,6 +27,29 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 		localStorage.setItem('admin-products-view', v);
 	};
 	const [editing, setEditing] = useState<{ product: AdminProduct | null; kind: ProductKind } | null>(null);
+
+	// Depois de duplicar, abre a cópia no editor assim que ela chega na lista.
+	const idsBeforeCopy = useRef<Set<string> | null>(null);
+
+	useEffect(() => {
+		const before = idsBeforeCopy.current;
+		const copy = before && data.products.find((p) => !before.has(p.id));
+
+		if (!copy) return;
+
+		idsBeforeCopy.current = null;
+		setEditing({ product: copy, kind: copy.kind });
+	}, [data.products]);
+
+	const duplicate = async (p: AdminProduct) => {
+		if (idsBeforeCopy.current) return; // evita cópia repetida por clique duplo
+
+		idsBeforeCopy.current = new Set(data.products.map((x) => x.id));
+
+		const ok = await api.call('POST', '/api/admin/products', { duplicateOf: p.id }, 'Cópia criada. Ela está oculta até você reativar.');
+
+		if (!ok) idsBeforeCopy.current = null;
+	};
 
 	const collectionName = (id: string) => data.collections.find((c) => c.id === id)?.name ?? '?';
 	const categoryName = (id: string | null) => data.categories.find((c) => c.id === id)?.name;
@@ -150,6 +173,9 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 										<button type="button" className={`${iconBtn} bg-white/85`} aria-label="Editar" title="Editar" onClick={() => setEditing({ product: p, kind: p.kind })}>
 											<Pencil className="h-4 w-4" />
 										</button>
+										<button type="button" className={`${iconBtn} bg-white/85`} aria-label="Duplicar" title="Duplicar" onClick={() => void duplicate(p)}>
+											<Copy className="h-4 w-4" />
+										</button>
 										<button type="button" className={`${iconBtn} bg-white/85`} aria-label="Excluir" title="Excluir" onClick={() => remove(p)}>
 											<Trash2 className="h-4 w-4" />
 										</button>
@@ -200,7 +226,7 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 								<th className="px-3 py-3 font-medium">Produto</th>
 								<th className="w-36 px-3 py-3 font-medium">Preço</th>
 								<th className="px-3 py-3 font-medium">Coleções</th>
-								<th className="w-32 px-3 py-3" />
+								<th className="w-40 px-3 py-3" />
 							</tr>
 						</thead>
 						<tbody>
@@ -244,6 +270,9 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 											</button>
 											<button type="button" className={iconBtn} aria-label="Editar" title="Editar" onClick={() => setEditing({ product: p, kind: p.kind })}>
 												<Pencil className="h-4 w-4" />
+											</button>
+											<button type="button" className={iconBtn} aria-label="Duplicar" title="Duplicar" onClick={() => void duplicate(p)}>
+												<Copy className="h-4 w-4" />
 											</button>
 											<button type="button" className={iconBtn} aria-label="Excluir" title="Excluir" onClick={() => remove(p)}>
 												<Trash2 className="h-4 w-4" />
