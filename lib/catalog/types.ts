@@ -26,6 +26,14 @@ export interface PublicProduct {
 	isDePor: 'DE POR' | false;
 }
 
+export interface Banner {
+	title: string;
+	description: string;
+	/** "#rrggbb" ou vazio */
+	color: string;
+	imageUrl: string;
+}
+
 // ---- Admin
 
 export interface AdminCollection {
@@ -37,6 +45,7 @@ export interface AdminCollection {
 	/** Período de exibição, "AAAA-MM-DD" (vazio = sem limite). */
 	startsOn: string | null;
 	endsOn: string | null;
+	banner: Banner;
 }
 
 export interface AdminCategory {

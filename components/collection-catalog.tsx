@@ -4,16 +4,17 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronUp, Search, ShoppingBag } from 'lucide-react';
 import { Cart } from '@/components/cart/cart';
+import { CollectionBanner } from '@/components/collection-banner';
 import { ProductGallery } from '@/components/product-gallery';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useCart } from '@/lib/cart/use-cart';
-import type { PublicProduct } from '@/lib/catalog/types';
+import type { Banner, PublicProduct } from '@/lib/catalog/types';
 
 const WHATSAPP = '558488094714';
 
-export function CollectionCatalog({ slug, name, products }: { slug: string; name: string; products: PublicProduct[] }) {
+export function CollectionCatalog({ slug, name, banner, products }: { slug: string; name: string; banner: Banner; products: PublicProduct[] }) {
 	const [search, setSearch] = useState('');
 	const cart = useCart(slug, products);
 	const term = search.trim().toLowerCase();
@@ -52,14 +53,16 @@ export function CollectionCatalog({ slug, name, products }: { slug: string; name
 			</header>
 
 			<div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pt-4 md:px-8 lg:px-16">
-				<section className="flex flex-col items-center gap-3 rounded-lg bg-[#EBE7DE] p-8 text-center shadow-sm">
-					<Image src="/logo-h.svg" alt="Santa Rosa" width={400} height={90} className="h-auto w-64 sm:w-80" priority unoptimized />
-					<div className="h-px w-20 bg-[#875F53]/20" />
-					<h1 className="text-2xl font-semibold text-[#875F53]">{name}</h1>
-					<p className="text-base font-light italic text-[#875F53] [font-family:var(--font-playfair)]">
-						Banhadas a ouro 18K, hipoalergênicas e com garantia
-					</p>
-				</section>
+				<CollectionBanner banner={banner} name={name}>
+					<section className="flex flex-col items-center gap-3 rounded-lg bg-[#EBE7DE] p-8 text-center shadow-sm">
+						<Image src="/logo-h.svg" alt="Santa Rosa" width={400} height={90} className="h-auto w-64 sm:w-80" priority unoptimized />
+						<div className="h-px w-20 bg-[#875F53]/20" />
+						<h1 className="text-2xl font-semibold text-[#875F53]">{name}</h1>
+						<p className="text-base font-light italic text-[#875F53] [font-family:var(--font-playfair)]">
+							Banhadas a ouro 18K, hipoalergênicas e com garantia
+						</p>
+					</section>
+				</CollectionBanner>
 
 				{groups.map(([category, list]) => (
 					<section key={category} className="flex flex-col gap-3">

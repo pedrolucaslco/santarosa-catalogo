@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { CollectionCatalog } from '@/components/collection-catalog';
+import { toBanner, type BannerRow } from '@/lib/catalog/banner';
 import { catalogConfigured, eq, select } from '@/lib/catalog/db';
 import { getCollectionProducts } from '@/lib/catalog/public';
 import { computeStatus } from '@/lib/catalog/status';
@@ -12,8 +13,8 @@ export default async function CollectionPage({ params: { slug } }: { params: { s
 	if (slug === 'catalogo') redirect('/'); // o catálogo principal é a home
 	if (!/^[a-z0-9-]+$/.test(slug) || !catalogConfigured()) notFound();
 
-	const [collection] = await select<{ name: string; active: boolean; starts_on: string | null; ends_on: string | null }>(
-		`catalog_collections?slug=${eq(slug)}&select=name,active,starts_on,ends_on&limit=1`
+	const [collection] = await select<BannerRow & { name: string; active: boolean; starts_on: string | null; ends_on: string | null }>(
+		`catalog_collections?slug=${eq(slug)}&select=*&limit=1`
 	);
 
 	if (!collection) notFound();
@@ -31,5 +32,5 @@ export default async function CollectionPage({ params: { slug } }: { params: { s
 
 	const products = (await getCollectionProducts(slug)) ?? [];
 
-	return <CollectionCatalog slug={slug} name={collection.name} products={products} />;
+	return <CollectionCatalog slug={slug} name={collection.name} banner={toBanner(collection)} products={products} />;
 }

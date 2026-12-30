@@ -29,6 +29,13 @@ export async function POST(req: NextRequest) {
 
 		await uploadImage(path, await file.arrayBuffer(), file.type);
 
+		const thumb = form?.get('thumb');
+
+		// Sem miniatura as páginas usam a original, então uma falha aqui não perde a foto.
+		if (thumb instanceof File && TYPES[thumb.type] && thumb.size <= MAX_BYTES) {
+			await uploadImage(`thumbs/${path}`, await thumb.arrayBuffer(), thumb.type).catch((error) => console.error('[admin/upload] miniatura', error));
+		}
+
 		return NextResponse.json({ ok: true, path, url: imageUrl(path) });
 	} catch (error) {
 		console.error('[admin/upload] erro', error);

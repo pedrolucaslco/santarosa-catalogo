@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { toBanner, type BannerRow } from './banner';
 import { copyImage, deleteImages, eq, imageUrl, inList, insert, patch, remove, select } from './db';
 import type { AdminCategory, AdminCollection, AdminLink, AdminProduct, ProductKind } from './types';
 
-interface CollectionRow {
+interface CollectionRow extends BannerRow {
 	id: string;
 	slug: string;
 	name: string;
@@ -90,7 +91,7 @@ export async function listCatalog(): Promise<{
 	}
 
 	return {
-		collections: collections.map((c) => ({ id: c.id, slug: c.slug, name: c.name, active: c.active, position: c.position, startsOn: c.starts_on ?? null, endsOn: c.ends_on ?? null })),
+		collections: collections.map((c) => ({ id: c.id, slug: c.slug, name: c.name, active: c.active, position: c.position, startsOn: c.starts_on ?? null, endsOn: c.ends_on ?? null, banner: toBanner(c) })),
 		categories: categories.map((c) => ({
 			id: c.id,
 			collectionId: c.collection_id,
@@ -330,6 +331,7 @@ export async function duplicateProduct(id: string): Promise<void> {
 			const copy = `${randomUUID()}${extension}`;
 
 			await copyImage(path, copy);
+			await copyImage(`thumbs/${path}`, `thumbs/${copy}`).catch(() => {}); // pode não existir
 			images.push(copy);
 		}
 
@@ -429,6 +431,14 @@ function isoDate(value: unknown, label: string): string | null {
 	return value;
 }
 
+/** Texto opcional: vazio vira null. */
+function optional(value: unknown, label: string, max: number): string | null {
+	if (value === null) return null;
+	if (typeof value !== 'string' || value.trim().length > max) throw new ValidationError(`${label}: máximo de ${max} caracteres.`);
+
+	return value.trim() || null;
+}
+
 export async function updateCollection(id: string, raw: Record<string, unknown>): Promise<void> {
 	const changes: Record<string, unknown> = {};
 
@@ -439,6 +449,20 @@ export async function updateCollection(id: string, raw: Record<string, unknown>)
 	}
 	if (raw.startsOn !== undefined) changes.starts_on = isoDate(raw.startsOn, 'Data inicial');
 	if (raw.endsOn !== undefined) changes.ends_on = isoDate(raw.endsOn, 'Data final');
+	if (raw.bannerTitle !== undefined) changes.banner_title = optional(raw.bannerTitle, 'Título do banner', 60);
+	if (raw.bannerDescription !== undefined) changes.banner_description = optional(raw.bannerDescription, 'Descrição do banner', 160);
+	if (raw.bannerColor !== undefined) {
+		const color = optional(raw.bannerColor, 'Cor', 7);
+
+		if (color && !/^#[0-9a-f]{6}$/i.test(color)) throw new ValidationError('Cor inválida.');
+		changes.banner_color = color;
+	}
+	if (raw.bannerImagePath !== undefined) {
+		const path = optional(raw.bannerImagePath, 'Imagem', 120);
+
+		if (path && !IMAGE_PATH.test(path)) throw new ValidationError('Imagem inválida.');
+		changes.banner_image_path = path;
+	}
 	if (Object.keys(changes).length === 0) throw new ValidationError('Nada para alterar.');
 
 	if ('starts_on' in changes || 'ends_on' in changes) {
@@ -449,11 +473,27 @@ export async function updateCollection(id: string, raw: Record<string, unknown>)
 		if (start && end && start > end) throw new ValidationError('A data final precisa ser igual ou depois da inicial.');
 	}
 
+	let oldImage: string | null | undefined;
+
+	if (Object.keys(changes).some((key) => key.startsWith('banner_'))) {
+		const [current] = await select<BannerRow>(`catalog_collections?id=${eq(id)}&select=*`);
+
+		if (!current || current.banner_title === undefined) {
+			throw new ValidationError('Rode o arquivo supabase/banner.sql no Supabase antes de editar o banner.');
+		}
+		if ('banner_image_path' in changes) oldImage = current.banner_image_path;
+	}
+
 	await patch('catalog_collections', `id=${eq(id)}`, changes);
+
+	if (oldImage && oldImage !== changes.banner_image_path) await deleteImages([oldImage]);
 }
 
 export async function deleteCollection(id: string): Promise<void> {
+	const [current] = await select<BannerRow>(`catalog_collections?id=${eq(id)}&select=*`);
+
 	await remove('catalog_collections', `id=${eq(id)}`);
+	await deleteImages([current?.banner_image_path]);
 }
 
 export async function createCategory(raw: Record<string, unknown>): Promise<void> {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
+import { originalOnError, thumbUrl } from '@/lib/catalog/thumb';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /** Foto do card. Com mais de uma foto vira um carrossel (deslizar no celular, setas e pontos no desktop). */
@@ -11,7 +12,7 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
 	const list = images.filter(Boolean);
 
 	if (list.length <= 1) {
-		return <Image src={list[0] ?? ''} alt={alt} width={500} height={500} className="aspect-square w-full object-cover" loading="lazy" unoptimized />;
+		return <Image src={thumbUrl(list[0] ?? '')} onError={originalOnError(list[0] ?? '')} alt={alt} width={500} height={500} className="aspect-square w-full object-cover" loading="lazy" unoptimized />;
 	}
 
 	const goTo = (i: number) => {
@@ -30,7 +31,8 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
 				{list.map((src, i) => (
 					<Image
 						key={src}
-						src={src}
+						src={thumbUrl(src)}
+						onError={originalOnError(src)}
 						alt={`${alt} (foto ${i + 1})`}
 						width={500}
 						height={500}

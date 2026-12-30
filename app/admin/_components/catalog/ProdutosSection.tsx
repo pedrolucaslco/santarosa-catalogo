@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Eye, EyeOff, Images, LayoutGrid, List, Loader2, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import type { AdminProduct, ProductKind } from '@/lib/catalog/types';
+import { originalOnError, thumbUrl } from '@/lib/catalog/thumb';
 import { StatusMessage, Spinner } from './Message';
 import { ProductEditor } from './ProductEditor';
 import { btn, btnPrimary, field, fieldBase, iconBtn, money } from './ui';
@@ -159,7 +160,7 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 								<div className="relative bg-stone-50">
 									{p.imageUrl ? (
 										// eslint-disable-next-line @next/next/no-img-element
-										<img src={p.imageUrl} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+										<img src={thumbUrl(p.imageUrl)} onError={originalOnError(p.imageUrl)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
 									) : (
 										<div className="flex aspect-square items-center justify-center text-stone-400"><Package className="h-8 w-8" /></div>
 									)}
@@ -236,7 +237,7 @@ export function ProdutosSection({ api }: { api: CatalogApi }) {
 										<div className="h-12 w-12 overflow-hidden rounded-lg bg-stone-50">
 											{p.imageUrl && (
 												// eslint-disable-next-line @next/next/no-img-element
-												<img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+												<img src={thumbUrl(p.imageUrl)} onError={originalOnError(p.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover" />
 											)}
 										</div>
 									</td>

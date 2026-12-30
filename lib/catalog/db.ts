@@ -131,7 +131,7 @@ export async function deleteImages(paths: (string | null | undefined)[]): Promis
 			method: 'DELETE',
 			cache: 'no-store',
 			headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-			body: JSON.stringify({ prefixes: list }),
+			body: JSON.stringify({ prefixes: list.flatMap((p) => [p, `thumbs/${p}`]) }),
 		});
 	} catch (error) {
 		console.error('[catalog] falha ao remover imagens', error);

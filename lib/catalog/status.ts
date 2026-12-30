@@ -1,4 +1,6 @@
+import { toBanner, type BannerRow } from './banner';
 import { eq, select } from './db';
+import type { Banner } from './types';
 
 export type CampaignStatus = 'running' | 'closed' | 'scheduled';
 
@@ -33,10 +35,10 @@ export function computeStatus(c: { active: boolean; starts_on: string | null; en
 }
 
 /** Status público de uma coleção pelo slug, ou null se ela não existir. */
-export async function getCollectionStatus(slug: string): Promise<CollectionStatus | null> {
-	const [row] = await select<{ active: boolean; starts_on: string | null; ends_on: string | null }>(
-		`catalog_collections?slug=${eq(slug)}&select=active,starts_on,ends_on&limit=1`
+export async function getCollectionStatus(slug: string): Promise<(CollectionStatus & { banner: Banner }) | null> {
+	const [row] = await select<BannerRow & { active: boolean; starts_on: string | null; ends_on: string | null }>(
+		`catalog_collections?slug=${eq(slug)}&select=*&limit=1`
 	);
 
-	return row ? computeStatus(row) : null;
+	return row ? { ...computeStatus(row), banner: toBanner(row) } : null;
 }

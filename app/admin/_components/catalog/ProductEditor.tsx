@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { optimizeImage } from '@/lib/catalog/optimize-image';
+import { originalOnError, THUMB_SIDE, thumbUrl } from '@/lib/catalog/thumb';
 import { parseBRL } from '@/lib/catalog/price';
 import type { AdminProduct, ProductKind } from '@/lib/catalog/types';
 import type { CatalogApi } from './useCatalog';
@@ -108,10 +109,12 @@ export function ProductEditor({
 			// Em sequência: poupa o navegador (otimização no canvas) e mantém a ordem escolhida.
 			for (const file of files.slice(0, room)) {
 				const optimized = await optimizeImage(file);
+				const thumb = await optimizeImage(file, THUMB_SIDE, 0.75);
 				const send = () => {
 					const body = new FormData();
 
 					body.append('file', optimized);
+					body.append('thumb', thumb);
 
 					return fetch('/api/admin/upload', { method: 'POST', body });
 				};
@@ -204,7 +207,7 @@ export function ProductEditor({
 							<div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-xl border border-red-950/10 bg-stone-50">
 								{form.images[0] ? (
 									// eslint-disable-next-line @next/next/no-img-element
-									<img src={form.images[0].url} alt="" className="h-full w-full object-cover" />
+									<img src={thumbUrl(form.images[0].url)} onError={originalOnError(form.images[0].url)} alt="" className="h-full w-full object-cover" />
 								) : (
 									<ImagePlus className="h-8 w-8 text-stone-400" />
 								)}
@@ -247,7 +250,7 @@ export function ProductEditor({
 								<li key={img.path} className="w-20">
 									<div className={`relative overflow-hidden rounded-lg border ${i === 0 ? 'border-red-950' : 'border-red-950/10'}`}>
 										{/* eslint-disable-next-line @next/next/no-img-element */}
-										<img src={img.url} alt={`Foto ${i + 1}`} className="aspect-square w-full object-cover" />
+										<img src={thumbUrl(img.url)} onError={originalOnError(img.url)} alt={`Foto ${i + 1}`} className="aspect-square w-full object-cover" />
 										{i === 0 && <span className="absolute left-1 top-1 rounded bg-red-950 px-1.5 py-0.5 text-[10px] font-medium text-white">capa</span>}
 									</div>
 									<div className="mt-1 flex justify-between">

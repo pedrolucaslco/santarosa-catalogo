@@ -7,6 +7,7 @@ import { BsWhatsapp } from 'react-icons/bs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { originalOnError, thumbUrl } from '@/lib/catalog/thumb';
 import { buildMessage, formatCents, totalCents } from '@/lib/cart';
 import type { Cart as CartState } from '@/lib/cart/use-cart';
 
@@ -83,7 +84,7 @@ export function Cart({ cart, whatsapp, intro, theme = 'light' }: CartProps) {
 						<ul className={`divide-y ${t.divider}`}>
 							{lines.map((line) => (
 								<li key={line.key} className="flex gap-3 py-3">
-									<Image src={line.image} alt="" width={64} height={64} unoptimized className="h-16 w-16 shrink-0 rounded-md object-cover" />
+									<Image src={thumbUrl(line.image)} onError={originalOnError(line.image)} alt="" width={64} height={64} unoptimized className="h-16 w-16 shrink-0 rounded-md object-cover" />
 									<div className="flex min-w-0 flex-1 flex-col gap-1">
 										<p className="break-words text-sm font-semibold leading-snug">{line.label}</p>
 										<p className={`text-sm ${t.muted}`}>{line.cents ? formatCents(line.cents) : 'Preço a consultar'}</p>

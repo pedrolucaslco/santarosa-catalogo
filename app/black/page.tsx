@@ -5,6 +5,8 @@ import { useState, useEffect, useRef, KeyboardEvent, ChangeEvent } from "react";
 import Image from "next/image";
 import { ProductGallery } from '@/components/product-gallery';
 import { Cart } from '@/components/cart/cart';
+import { CollectionBanner } from '@/components/collection-banner';
+import type { Banner } from '@/lib/catalog/types';
 import { useCart } from '@/lib/cart/use-cart';
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -51,6 +53,7 @@ export default function Home() {
 
 	// Datas e ativação vêm do admin (API de status); as constantes abaixo são só o plano B.
 	const [endDateApi, setEndDateApi] = useState<string | null>(null);
+	const [banner, setBanner] = useState<Banner | null>(null);
 	const [statusInfo, setStatusInfo] = useState<{ title: string; message: string } | null>(null);
 
 	// Campaign details --------------------------------------------------------
@@ -129,6 +132,7 @@ export default function Home() {
 
 				const s = await res.json();
 
+				if (s.banner) setBanner(s.banner);
 				if (s.endsOn) setEndDateApi(s.endsOn.split('-').reverse().join('/'));
 				if (s.status !== 'running') {
 					setPageStatus('closed');
@@ -311,53 +315,55 @@ export default function Home() {
 					</header>
 
 					<div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-4 md:px-8 lg:px-16">
-						<section className="overflow-hidden rounded-lg border border-white/10 bg-[#202020] shadow-sm">
-							{header_banner_show ? (
-								<>
-									<div className="relative aspect-square w-full overflow-hidden sm:aspect-[4/1]">
-										<Image src={header_banner_url} alt="Black Histórica Santa Rosa" fill className="object-cover object-center" priority />
-									</div>
-									<div className="p-4 sm:p-6">
-										<Image src="/logo-h.svg" alt="Santa Rosa Acessórios" width={220} height={72} priority unoptimized className="h-auto w-36 brightness-0 invert" />
-										{/*<p className="text-xs font-medium uppercase tracking-[0.22em] text-red-950/70">{header_banner_slot_pretext}</p>*/}
-										<h1 className="mt-2 text-3xl leading-tight text-[#DEB163] sm:text-4xl [font-family:var(--font-instrument-serif)] italic">{campaign_title}</h1>
-										<p className="mt-2 text-sm leading-6 text-white/70">Preços especiais de Black Friday em semijoias banhadas a ouro 18K, hipoalergênicas e com garantia. Válido até {campaign_end_date}.</p>
-									</div>
-								</>
-							) : (
-								<div className="relative flex min-h-56 flex-col items-center justify-center gap-3 bg-[#171717] p-8 text-center sm:min-h-64">
-									<Image
-										src="/background.jpg"
-										alt=""
-										fill
-										sizes="100vw"
-										className="object-cover opacity-10"
-										priority
-									/>
-									<div className="relative z-10 flex flex-col items-center gap-3">
+						<CollectionBanner banner={banner} name={campaign_title}>
+							<section className="overflow-hidden rounded-lg border border-white/10 bg-[#202020] shadow-sm">
+								{header_banner_show ? (
+									<>
+										<div className="relative aspect-square w-full overflow-hidden sm:aspect-[4/1]">
+											<Image src={header_banner_url} alt="Black Histórica Santa Rosa" fill className="object-cover object-center" priority />
+										</div>
+										<div className="p-4 sm:p-6">
+											<Image src="/logo-h.svg" alt="Santa Rosa Acessórios" width={220} height={72} priority unoptimized className="h-auto w-36 brightness-0 invert" />
+											{/*<p className="text-xs font-medium uppercase tracking-[0.22em] text-red-950/70">{header_banner_slot_pretext}</p>*/}
+											<h1 className="mt-2 text-3xl leading-tight text-[#DEB163] sm:text-4xl [font-family:var(--font-instrument-serif)] italic">{campaign_title}</h1>
+											<p className="mt-2 text-sm leading-6 text-white/70">Preços especiais de Black Friday em semijoias banhadas a ouro 18K, hipoalergênicas e com garantia. Válido até {campaign_end_date}.</p>
+										</div>
+									</>
+								) : (
+									<div className="relative flex min-h-56 flex-col items-center justify-center gap-3 bg-[#171717] p-8 text-center sm:min-h-64">
 										<Image
-											src="/logo-h.svg"
-											alt="Santa Rosa"
-											width={400}
-											height={90}
-											className="h-auto w-72 brightness-0 invert sm:w-96"
+											src="/background.jpg"
+											alt=""
+											fill
+											sizes="100vw"
+											className="object-cover opacity-10"
 											priority
-											unoptimized
 										/>
-										<p className="text-lg font-medium text-[#DEB163]">
-											Black Histórica Santa Rosa
-										</p>
-										<div className="h-px w-20 bg-[#DEB163]/30" />
-										<p className="text-base font-light italic text-white/70 [font-family:var(--font-playfair)]">
-											Banhadas a ouro 18K, hipoalergênicas e com garantia
-										</p>
-										<span className="mt-2 rounded-full border border-2 border-[#D3972F]/40 px-4 py-1 text-sm font-medium uppercase tracking-wider text-[#DEB163]">
-											Black Friday até {campaign_end_date}
-										</span>
+										<div className="relative z-10 flex flex-col items-center gap-3">
+											<Image
+												src="/logo-h.svg"
+												alt="Santa Rosa"
+												width={400}
+												height={90}
+												className="h-auto w-72 brightness-0 invert sm:w-96"
+												priority
+												unoptimized
+											/>
+											<p className="text-lg font-medium text-[#DEB163]">
+												Black Histórica Santa Rosa
+											</p>
+											<div className="h-px w-20 bg-[#DEB163]/30" />
+											<p className="text-base font-light italic text-white/70 [font-family:var(--font-playfair)]">
+												Banhadas a ouro 18K, hipoalergênicas e com garantia
+											</p>
+											<span className="mt-2 rounded-full border border-2 border-[#D3972F]/40 px-4 py-1 text-sm font-medium uppercase tracking-wider text-[#DEB163]">
+												Black Friday até {campaign_end_date}
+											</span>
+										</div>
 									</div>
-								</div>
-							)}
-						</section>
+								)}
+							</section>
+						</CollectionBanner>
 					</div>
 
 					{/* <div className="w-100 flex gap-2 ">
