@@ -12,7 +12,7 @@ export async function middleware(req: NextRequest) {
     '/acesso',
   ];
 
-  const isPublic = publicPaths.some((path) => pathname.startsWith(path)) ||
+  const isPublic = publicPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ||
                    pathname.match(/\.(png|jpg|jpeg|gif|webp|svg|ico)$/);
 
   if (isPublic) return NextResponse.next();

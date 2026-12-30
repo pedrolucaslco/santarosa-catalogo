@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Trash2 } from 'lucide-react';
 import { StatusMessage, Spinner } from './Message';
 import { btnPrimary, field, fieldBase, iconBtn } from './ui';
 import type { CatalogApi } from './useCatalog';
@@ -106,7 +106,7 @@ export function ColecoesSection({ api }: { api: CatalogApi }) {
 									<div className="min-w-[200px] flex-1">
 										<InlineText label="Nome da coleção" value={c.name} onCommit={(name) => void api.call('PATCH', '/api/admin/catalog', { type: 'collection', id: c.id, name }, 'Salvo.')} />
 										<p className="px-2 text-xs text-stone-500">
-											slug <code>{c.slug}</code> · {countFor(c.id)} produtos · API <code>/api/collections/{c.slug}/products</code>
+											slug <code>{c.slug}</code> · {countFor(c.id)} produtos
 										</p>
 									</div>
 									<span className={`rounded-full px-2.5 py-1 text-xs font-medium ${campaignState(c).cls}`}>{campaignState(c).label}</span>
@@ -114,6 +114,9 @@ export function ColecoesSection({ api }: { api: CatalogApi }) {
 										<input type="checkbox" checked={c.active} className="h-4 w-4 accent-[#875F53]" onChange={(e) => void api.call('PATCH', '/api/admin/catalog', { type: 'collection', id: c.id, active: e.target.checked }, e.target.checked ? 'Coleção ativada.' : 'Coleção desativada.')} />
 										Ativa
 									</label>
+									<a className={btnPrimary} href={c.slug === 'catalogo' ? '/' : `/${c.slug}`} target="_blank" rel="noopener noreferrer">
+										<ExternalLink className="h-4 w-4" /> Abrir página
+									</a>
 									<div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 px-2 text-sm text-stone-600">
 										{(['startsOn', 'endsOn'] as const).map((key) => (
 											<label key={key} className="flex items-center gap-2">
@@ -172,7 +175,7 @@ export function ColecoesSection({ api }: { api: CatalogApi }) {
 
 					<form className="rounded-2xl border border-dashed border-red-950/15 p-4" onSubmit={(e) => { e.preventDefault(); void createCollection(); }}>
 						<p className="text-sm font-medium">Nova coleção</p>
-						<p className="text-xs text-stone-500">Cria a coleção e a API <code>/api/collections/&lt;slug&gt;/products</code>. A página pública (rota) de uma coleção nova ainda precisa ser criada no código.</p>
+						<p className="text-xs text-stone-500">A página pública fica em <code>/&lt;slug&gt;</code>.</p>
 						<div className="mt-2 flex flex-wrap gap-2">
 							<input className={`${fieldBase} min-w-[200px] flex-1`} placeholder="Nome (ex.: Dia das Mães)" maxLength={60} value={newName} onChange={(e) => { setNewName(e.target.value); setNewSlug(slugify(e.target.value)); }} />
 							<input className={`${fieldBase} w-48`} placeholder="slug" maxLength={40} value={newSlug} onChange={(e) => setNewSlug(slugify(e.target.value))} />

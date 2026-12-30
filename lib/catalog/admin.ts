@@ -357,6 +357,8 @@ export async function createCollection(raw: Record<string, unknown>): Promise<vo
 
 	if (!/^[a-z0-9-]+$/.test(slug)) throw new ValidationError('Slug só pode ter letras minúsculas, números e hífen.');
 
+	if (['acesso', 'admin', 'api', 'roleta'].includes(slug)) throw new ValidationError('Esse endereço é reservado pelo site.');
+
 	const existing = await select(`catalog_collections?slug=${eq(slug)}&select=id&limit=1`);
 
 	if (existing.length) throw new ValidationError('Já existe uma coleção com esse slug.');
