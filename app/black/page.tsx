@@ -4,12 +4,14 @@ import { useState, useEffect, useRef, KeyboardEvent, ChangeEvent } from "react";
 // import { DiscountBadge } from "@/components/discount-badge"; // selo de % de desconto (desativado)
 import Image from "next/image";
 import { ProductGallery } from '@/components/product-gallery';
+import { Cart } from '@/components/cart/cart';
+import { useCart } from '@/lib/cart/use-cart';
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { BsWhatsapp } from "react-icons/bs";
-import { ChevronUp, Search } from "lucide-react";
+import { ChevronUp, Search, ShoppingBag } from "lucide-react";
 
 interface ProductItem {
 	name: string;
@@ -106,6 +108,7 @@ export default function Home() {
 
 	const [searchTerm, setSearchTerm] = useState('');
 	const [products, setProducts] = useState<Product[]>([]);
+	const cart = useCart('black', products);
 	const [gallery, setGallery] = useState<Gallery[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
@@ -272,21 +275,6 @@ export default function Home() {
 		return 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(defaultText + product_name);
 	}
 
-	function getLinkWhatsAppByItems(items: ProductItem[]) {
-		if (items.length === 1) {
-			return getLinkWhatsApp(items[0].name, items[0].price);
-		}
-
-		const itemText = items
-			.map((item) => {
-				const price = item.price ? ` | R$${item.price}` : '';
-				return `${item.name}${price}`;
-			})
-			.join(' / ');
-
-		return 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(defaultText + itemText);
-	}
-
 	return (
 		<main className="min-h-screen w-full bg-[#171717] text-white">
 			{pageStatus != 'running' ?
@@ -296,6 +284,7 @@ export default function Home() {
 				</div>
 				:
 				<div className="min-h-screen w-full pb-24">
+					<Cart cart={cart} whatsapp={whatsapp} intro={'Olá! Gostaria de fazer um pedido da ' + campaign_title + ':'} theme="dark" />
 					<div className="fixed bottom-4 right-4 z-50">
 						<Button variant="default" size="icon" className="size-11 rounded-full bg-[#D3972F] text-[#171717] shadow-lg hover:bg-[#B07D24]"
 							onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
@@ -429,11 +418,9 @@ export default function Home() {
 															</div>
 														</CardContent>
 														<CardFooter className="p-3 pt-0">
-															<Button className="h-10 w-full rounded-lg bg-[#D3972F] text-sm font-semibold text-[#171717] hover:bg-[#B07D24]" asChild>
-																<Link href={getLinkWhatsAppByItems(items)} target="_blank">
-																	<BsWhatsapp className="mr-2 h-4 w-4 shrink-0"></BsWhatsapp>
-																	{hasMultipleItems ? 'Pedir itens' : 'Pedir'}
-																</Link>
+															<Button className="h-10 w-full rounded-lg bg-[#D3972F] text-sm font-semibold text-[#171717] hover:bg-[#B07D24]" onClick={() => cart.add(product)}>
+																<ShoppingBag className="mr-2 h-4 w-4 shrink-0" />
+																{cart.qtyOf(product) ? `Adicionar (${cart.qtyOf(product)})` : 'Adicionar'}
 															</Button>
 														</CardFooter>
 													</Card>
